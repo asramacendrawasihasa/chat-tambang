@@ -4,9 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Komunikasi Operasional Tambang</title>
-    <script src="./supabase.js"></script>
-
-
+  <script src="./supabase.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #e2e8f0; color: #020617; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
@@ -27,7 +25,7 @@
     #chat-screen { flex: 1; display: flex; flex-direction: column; height: 100%; max-width: 680px; width: 100%; margin: 0 auto; background: #ffffff; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
     header { background: #0f172a; color: #ffffff; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     header > div { display: flex; align-items: center; gap: 8px; }
-    #conn-dot { width: 12px; height: 12px; border-radius: 50%; background: #34d399; display: inline-block; }
+    #conn-dot { width: 12px; height: 12px; border-radius: 50%; background: #34d399; display: inline-block; shrink: 0; }
     .bg-amber-400 { background: #fbbf24 !important; }
     #channel-select { background: #1e293b; color: #ffffff; font-weight: 700; font-size: 15px; padding: 6px 8px; border-radius: 6px; border: 1px solid #475569; max-width: 210px; }
     #user-badge { font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 4px; background: #334155; text-transform: uppercase; }
@@ -35,88 +33,102 @@
     
     /* Messages Area */
     #messages-box { flex: 1; overflow-y: auto; padding: 16px; background: #f1f5f9; display: flex; flex-direction: column; gap: 12px; }
-    .items-end { align-items: flex-end; display: flex; flex-direction: column; }
-    .items-start { align-items: flex-start; display: flex; flex-direction: column; }
-    .max-w-\[85\%\] { max-width: 85%; border-radius: 16px; padding: 10px 14px; border: 1px solid #cbd5e1; background: #ffffff; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
-    .bg-blue-50 { background: #eff6ff !important; border-color: #93c5fd !important; }
-    .bg-red-700 { background: #b91c1c; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
-    .bg-blue-800 { background: #1e40af; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
-    .bg-emerald-700 { background: #047857; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+    .msg-row { display: flex; flex-direction: column; width: 100%; }
+    .items-end { align-items: flex-end; }
+    .items-start { align-items: flex-start; }
+    .bubble { max-width: 85%; border-radius: 16px; padding: 10px 14px; border: 1px solid #cbd5e1; background: #ffffff; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+    .bubble-me { background: #eff6ff; border-color: #93c5fd; }
+    .sender-line { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .sender-name { font-weight: 800; font-size: 13px; color: #0f172a; }
+    .badge-role { color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+    .bg-red-700 { background: #b91c1c; }
+    .bg-blue-800 { background: #1e40af; }
+    .bg-emerald-700 { background: #047857; }
+    .msg-text { font-size: 16px; line-height: 1.4; white-space: pre-wrap; word-break: break-word; }
+    .msg-time { font-size: 11px; color: #64748b; text-align: right; margin-top: 4px; font-weight: 600; }
     
-    /* Footer Input */
-    footer { background: #ffffff; border-top: 2px solid #cbd5e1; padding: 10px; display: flex; align-items: flex-end; gap: 8px; }
-    #msg-input { flex: 1; border: 2px solid #94a3b8; border-radius: 12px; padding: 12px 14px; font-size: 16px; resize: none; font-family: inherit; }
-    #send-btn { background: #1d4ed8; color: #ffffff; font-weight: 700; padding: 14px 20px; border: none; border-radius: 12px; font-size: 15px; cursor: pointer; }
+    /* Media & Dokumen */
+    .chat-img { width: 100%; max-width: 280px; border-radius: 10px; margin-bottom: 6px; border: 1px solid #cbd5e1; display: block; cursor: pointer; }
+    .doc-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #f8fafc; border: 1.5px solid #cbd5e1; padding: 10px 12px; border-radius: 10px; margin-bottom: 6px; text-decoration: none; color: #0f172a; }
+    .doc-icon { font-weight: 800; font-size: 11px; padding: 6px 8px; border-radius: 6px; color: #fff; text-transform: uppercase; }
+    .doc-pdf { background: #dc2626; }
+    .doc-word { background: #2563eb; }
+    .doc-name { font-size: 13px; font-weight: 700; word-break: break-all; }
+    
+    /* Upload Bar & Footer Input */
+    #upload-status { background: #fef3c7; color: #92400e; font-size: 13px; font-weight: 700; padding: 8px 14px; border-top: 1px solid #fcd34d; text-align: center; }
+    footer { background: #ffffff; border-top: 2px solid #cbd5e1; padding: 10px; display: flex; align-items: center; gap: 8px; width: 100%; }
+    .tool-btn { background: #e2e8f0; color: #0f172a; border: 1.5px solid #94a3b8; border-radius: 10px; width: 46px; height: 46px; font-size: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    .tool-btn:active { background: #cbd5e1; }
+    #msg-input { flex: 1; width: 100%; min-width: 0; border: 2px solid #94a3b8; border-radius: 10px; padding: 11px 12px; font-size: 16px; resize: none; font-family: inherit; height: 46px; }
+    #send-btn { background: #1d4ed8; color: #ffffff; font-weight: 700; padding: 0 18px; height: 46px; border: none; border-radius: 10px; font-size: 15px; cursor: pointer; flex-shrink: 0; }
   </style>
 </head>
-
-<body class="bg-slate-200 text-slate-950 h-screen flex flex-col overflow-hidden">
+<body>
 
   <!-- HALAMAN LOGIN -->
-  <div id="login-screen" class="flex-1 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm p-6 rounded-xl shadow-lg border-2 border-slate-300">
-      <h1 class="text-2xl font-extrabold text-slate-900 mb-1">Komunikasi Lapangan</h1>
-      <p class="text-sm text-slate-600 mb-6">Masukkan ID Pekerja dan PIN dari Admin</p>
+  <div id="login-screen">
+    <div>
+      <h1>Komunikasi Lapangan</h1>
+      <p>Masukkan ID Pekerja dan PIN dari Admin</p>
       
-      <form id="login-form" class="space-y-4">
+      <form id="login-form">
         <div>
-          <label class="block text-sm font-bold text-slate-800 mb-1">ID Pekerja / Username</label>
-          <input type="text" id="login-username" required placeholder="contoh: admin01"
-            class="w-full px-4 py-3 text-lg border-2 border-slate-400 rounded-lg focus:outline-none focus:border-blue-700" />
+          <label>ID Pekerja / Username</label>
+          <input type="text" id="login-username" required placeholder="contoh: admin01" />
         </div>
         <div>
-          <label class="block text-sm font-bold text-slate-800 mb-1">PIN / Password</label>
-          <input type="password" id="login-password" required placeholder="••••••"
-            class="w-full px-4 py-3 text-lg border-2 border-slate-400 rounded-lg focus:outline-none focus:border-blue-700" />
+          <label>PIN / Password</label>
+          <input type="password" id="login-password" required placeholder="••••••" />
         </div>
-        <p id="login-error" class="text-red-700 text-sm font-bold hidden"></p>
-        <button type="submit" id="login-btn"
-          class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold text-lg py-3.5 rounded-lg shadow active:scale-95 transition">
-          MASUK KERJA
-        </button>
+        <p id="login-error" class="hidden"></p>
+        <button type="submit" id="login-btn">MASUK KERJA</button>
       </form>
     </div>
   </div>
+
   <!-- HALAMAN UTAMA CHAT -->
-  <div id="chat-screen" class="hidden flex-1 flex flex-col h-full max-w-2xl w-full mx-auto bg-white shadow-xl">
+  <div id="chat-screen" class="hidden">
     
     <!-- Header Kontras Tinggi -->
-    <header class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between shadow-md z-10">
-      <div class="flex items-center gap-2 overflow-hidden">
-        <span id="conn-dot" class="w-3 h-3 rounded-full bg-emerald-400 shrink-0" title="Terhubung"></span>
-        <select id="channel-select" class="bg-slate-800 text-white font-bold text-base py-1.5 px-2 rounded border border-slate-600 truncate">
-        </select>
+    <header>
+      <div>
+        <span id="conn-dot" title="Terhubung"></span>
+        <select id="channel-select"></select>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <span id="user-badge" class="text-xs font-bold px-2 py-1 rounded bg-slate-700 uppercase"></span>
-        <button id="logout-btn" class="text-xs bg-red-700 hover:bg-red-800 px-3 py-2 rounded font-bold">
-          Keluar
-        </button>
+      <div>
+        <span id="user-badge"></span>
+        <button id="logout-btn">Keluar</button>
       </div>
     </header>
 
     <!-- Daftar Pesan -->
-    <main id="messages-box" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-100 chat-scroll">
-      <div class="text-center text-slate-500 text-sm py-4">Memuat percakapan...</div>
+    <main id="messages-box">
+      <div style="text-align:center; color:#64748b; font-size:14px; padding:16px;">Memuat percakapan...</div>
     </main>
 
-    <!-- Input Pesan Satu Jempol -->
-    <footer class="bg-white border-t-2 border-slate-300 p-2.5 flex items-end gap-2">
-      <textarea id="msg-input" rows="1" placeholder="Ketik laporan atau pesan..."
-        class="flex-1 border-2 border-slate-400 rounded-xl px-3.5 py-3 text-base focus:outline-none focus:border-blue-700 resize-none max-h-28"></textarea>
-      <button id="send-btn"
-        class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-5 py-3.5 rounded-xl text-base shrink-0 active:scale-95 transition">
-        KIRIM
-      </button>
+    <!-- Indikator Proses Kompresi / Unggah -->
+    <div id="upload-status" class="hidden">Mengompresi dan mengirim file...</div>
+
+    <!-- Input File Tersembunyi -->
+    <input type="file" id="camera-input" accept="image/*" capture="environment" class="hidden" />
+    <input type="file" id="file-input" accept="image/*,.pdf,.doc,.docx" class="hidden" />
+
+    <!-- Input Pesan Satu Jempol Rapi -->
+    <footer>
+      <button type="button" id="camera-btn" class="tool-btn" title="Ambil Foto Lapangan">📷</button>
+      <button type="button" id="attach-btn" class="tool-btn" title="Lampirkan Galeri / PDF / Word">📎</button>
+      <textarea id="msg-input" rows="1" placeholder="Ketik pesan..."></textarea>
+      <button type="button" id="send-btn">KIRIM</button>
     </footer>
   </div>
   <script>
     // ==========================================
-    // KONFIGURASI SUPABASE (GANTI BAGIAN INI)
+    // KONFIGURASI SUPABASE (ISI ULANG BAGIAN INI)
     // ==========================================
     const SUPABASE_URL = 'https://frvgvhgmvuxggaidufqq.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_fqFgpUgn8_24GKMuMEs_wQ_XJWq9tAS';
-    const DOMAIN_INTERNAL = '@tambang.local'; // Akhiran otomatis untuk login username
+    const DOMAIN_INTERNAL = '@tambang.local';
 
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -126,7 +138,6 @@
     let profilesCache = {};
     let messageSubscription = null;
 
-    // Elemen DOM
     const loginScreen = document.getElementById('login-screen');
     const chatScreen = document.getElementById('chat-screen');
     const loginForm = document.getElementById('login-form');
@@ -135,8 +146,10 @@
     const messagesBox = document.getElementById('messages-box');
     const msgInput = document.getElementById('msg-input');
     const sendBtn = document.getElementById('send-btn');
+    const uploadStatus = document.getElementById('upload-status');
+    const cameraInput = document.getElementById('camera-input');
+    const fileInput = document.getElementById('file-input');
 
-    // Cek sesi saat halaman dibuka
     async function init() {
       const { data: { session } } = await sb.auth.getSession();
       if (session) {
@@ -145,7 +158,6 @@
       }
     }
 
-    // Proses Login dengan Username
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       loginError.classList.add('hidden');
@@ -163,7 +175,6 @@
       await loadUserData();
     });
 
-    // Muat Profil & Kanal
     async function loadUserData() {
       const { data: profiles } = await sb.from('profiles').select('*');
       if (profiles) {
@@ -196,15 +207,13 @@
       }
     }
 
-    // Ganti Kanal Obrolan
     channelSelect.addEventListener('change', (e) => {
       switchChannel(e.target.value);
     });
     async function switchChannel(channelId) {
       currentChannelId = channelId;
-      messagesBox.innerHTML = '<div class="text-center text-slate-500 text-sm py-4">Memuat pesan...</div>';
+      messagesBox.innerHTML = '<div style="text-align:center; color:#64748b; font-size:14px; padding:16px;">Memuat pesan...</div>';
 
-      // Ambil 50 pesan terakhir
       const { data: messages } = await sb
         .from('messages')
         .select('*')
@@ -218,7 +227,6 @@
         scrollToBottom();
       }
 
-      // Langganan Realtime untuk kanal ini
       if (messageSubscription) sb.removeChannel(messageSubscription);
       messageSubscription = sb
         .channel('room-' + channelId)
@@ -233,50 +241,153 @@
         })
         .subscribe((status) => {
           const dot = document.getElementById('conn-dot');
-          dot.className = status === 'SUBSCRIBED'
-            ? 'w-3 h-3 rounded-full bg-emerald-400 shrink-0'
-            : 'w-3 h-3 rounded-full bg-amber-400 shrink-0';
+          dot.className = status === 'SUBSCRIBED' ? '' : 'bg-amber-400';
         });
     }
 
-    // Tampilkan Gelembung Pesan Kontras Tinggi
     function renderMessage(msg) {
       const isMe = msg.user_id === currentUser.id;
       const sender = profilesCache[msg.user_id] || { full_name: 'Anggota', role: 'pekerja' };
       const timeStr = new Date(msg.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
       const roleColors = {
-        manager: 'bg-red-700 text-white',
-        pengawas: 'bg-blue-800 text-white',
-        admin: 'bg-emerald-700 text-white',
-        pekerja: 'bg-slate-300 text-slate-800'
+        manager: 'bg-red-700',
+        pengawas: 'bg-blue-800',
+        admin: 'bg-emerald-700',
+        pekerja: ''
       };
 
       const wrapper = document.createElement('div');
-      wrapper.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'}`;
+      wrapper.className = `msg-row ${isMe ? 'items-end' : 'items-start'}`;
 
       const badgeHtml = sender.role !== 'pekerja'
-        ? `<span class="text-[11px] font-bold px-1.5 py-0.5 rounded uppercase ${roleColors[sender.role]}">${sender.role}</span>`
+        ? `<span class="badge-role ${roleColors[sender.role]}">${sender.role}</span>`
         : '';
 
+      let attachmentHtml = '';
+      if (msg.file_url) {
+        if (msg.file_type === 'image') {
+          attachmentHtml = `<img src="${msg.file_url}" class="chat-img" onclick="window.open('${msg.file_url}', '_blank')" alt="Foto Lapangan" />`;
+        } else {
+          const isPdf = (msg.file_name || '').toLowerCase().endsWith('.pdf');
+          attachmentHtml = `
+            <a href="${msg.file_url}" target="_blank" download="${escapeHtml(msg.file_name || 'dokumen')}" class="doc-card">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="doc-icon ${isPdf ? 'doc-pdf' : 'doc-word'}">${isPdf ? 'PDF' : 'DOC'}</span>
+                <span class="doc-name">${escapeHtml(msg.file_name || 'Dokumen')}</span>
+              </div>
+              <span style="font-size:12px; font-weight:700; color:#1d4ed8;">Unduh</span>
+            </a>
+          `;
+        }
+      }
+
       wrapper.innerHTML = `
-        <div class="max-w-[85%] rounded-2xl px-4 py-2.5 shadow-sm border ${
-          isMe ? 'bg-blue-50 border-blue-300 text-slate-950' : 'bg-white border-slate-300 text-slate-950'
-        }">
+        <div class="bubble ${isMe ? 'bubble-me' : ''}">
           ${!isMe ? `
-            <div class="flex items-center gap-1.5 mb-1">
-              <span class="font-extrabold text-sm text-slate-900">${escapeHtml(sender.full_name)}</span>
+            <div class="sender-line">
+              <span class="sender-name">${escapeHtml(sender.full_name)}</span>
               ${badgeHtml}
             </div>
           ` : ''}
-          <p class="text-base leading-snug whitespace-pre-wrap break-words">${escapeHtml(msg.content || '')}</p>
-          <div class="text-[11px] text-slate-500 text-right mt-1 font-medium">${timeStr}</div>
+          ${attachmentHtml}
+          ${msg.content ? `<p class="msg-text">${escapeHtml(msg.content)}</p>` : ''}
+          <div class="msg-time">${timeStr}</div>
         </div>
       `;
       messagesBox.appendChild(wrapper);
     }
 
-    // Kirim Pesan Teks
+    // Kompresi Foto Otomatis (±150 KB, lebar maks 900px)
+    function compressImage(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = (event) => {
+          const img = new Image();
+          img.src = event.target.result;
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxWidth = 900;
+            let width = img.width;
+            let height = img.height;
+
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+
+            canvas.toBlob((blob) => {
+              resolve(new File([blob], file.name.replace(/\.[^/.]+$/, "") + ".jpg", { type: 'image/jpeg' }));
+            }, 'image/jpeg', 0.65);
+          };
+        };
+      });
+    }
+
+    // Proses Unggah Foto atau Dokumen
+    async function handleFileUpload(file) {
+      if (!file || !currentChannelId) return;
+
+      const isImage = file.type.startsWith('image/');
+      const maxDocSize = 5 * 1024 * 1024; // Batas 5 MB untuk PDF/Word
+
+      if (!isImage && file.size > maxDocSize) {
+        alert('Ukuran dokumen maksimal 5 MB agar hemat kuota server.');
+        return;
+      }
+
+      uploadStatus.classList.remove('hidden');
+      uploadStatus.textContent = isImage ? 'Mengompresi & mengirim foto lapangan...' : 'Mengunggah dokumen...';
+
+      try {
+        const fileToUpload = isImage ? await compressImage(file) : file;
+        const folderMonth = new Date().toISOString().slice(0, 7); // Contoh: 2026-12
+        const cleanName = `${Date.now()}_${fileToUpload.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+        const filePath = `${folderMonth}/${cleanName}`;
+
+        const { error: uploadError } = await sb.storage
+          .from('chat-attachments')
+          .upload(filePath, fileToUpload);
+
+        if (uploadError) throw uploadError;
+
+        const { data: publicUrlData } = sb.storage
+          .from('chat-attachments')
+          .getPublicUrl(filePath);
+
+        const caption = msgInput.value.trim();
+        msgInput.value = '';
+
+        const { error: msgError } = await sb.from('messages').insert({
+          channel_id: currentChannelId,
+          user_id: currentUser.id,
+          content: caption || null,
+          file_url: publicUrlData.publicUrl,
+          file_name: file.name,
+          file_type: isImage ? 'image' : 'document'
+        });
+
+        if (msgError) throw msgError;
+      } catch (err) {
+        alert('Gagal mengunggah file. Periksa koneksi internet Anda.');
+        console.error(err);
+      } finally {
+        uploadStatus.classList.add('hidden');
+        cameraInput.value = '';
+        fileInput.value = '';
+      }
+    }
+
+    document.getElementById('camera-btn').addEventListener('click', () => cameraInput.click());
+    document.getElementById('attach-btn').addEventListener('click', () => fileInput.click());
+    cameraInput.addEventListener('change', (e) => handleFileUpload(e.target.files[0]));
+    fileInput.addEventListener('change', (e) => handleFileUpload(e.target.files[0]));
+
     async function sendMessage() {
       const text = msgInput.value.trim();
       if (!text || !currentChannelId) return;
