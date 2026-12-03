@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Komunikasi Operasional Tambang</title>
+  <script src="https://tailwindcss.com"></script>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .chat-scroll::-webkit-scrollbar { width: 4px; }
+    .chat-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+  </style>
+</head>
+<body class="bg-slate-200 text-slate-950 h-screen flex flex-col overflow-hidden">
+
+  <!-- HALAMAN LOGIN -->
+  <div id="login-screen" class="flex-1 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm p-6 rounded-xl shadow-lg border-2 border-slate-300">
+      <h1 class="text-2xl font-extrabold text-slate-900 mb-1">Komunikasi Lapangan</h1>
+      <p class="text-sm text-slate-600 mb-6">Masukkan ID Pekerja dan PIN dari Admin</p>
+      
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-sm font-bold text-slate-800 mb-1">ID Pekerja / Username</label>
+          <input type="text" id="login-username" required placeholder="contoh: admin01"
+            class="w-full px-4 py-3 text-lg border-2 border-slate-400 rounded-lg focus:outline-none focus:border-blue-700" />
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-slate-800 mb-1">PIN / Password</label>
+          <input type="password" id="login-password" required placeholder="••••••"
+            class="w-full px-4 py-3 text-lg border-2 border-slate-400 rounded-lg focus:outline-none focus:border-blue-700" />
+        </div>
+        <p id="login-error" class="text-red-700 text-sm font-bold hidden"></p>
+        <button type="submit" id="login-btn"
+          class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold text-lg py-3.5 rounded-lg shadow active:scale-95 transition">
+          MASUK KERJA
+        </button>
+      </form>
+    </div>
+  </div>
+  <!-- HALAMAN UTAMA CHAT -->
+  <div id="chat-screen" class="hidden flex-1 flex flex-col h-full max-w-2xl w-full mx-auto bg-white shadow-xl">
+    
+    <!-- Header Kontras Tinggi -->
+    <header class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between shadow-md z-10">
+      <div class="flex items-center gap-2 overflow-hidden">
+        <span id="conn-dot" class="w-3 h-3 rounded-full bg-emerald-400 shrink-0" title="Terhubung"></span>
+        <select id="channel-select" class="bg-slate-800 text-white font-bold text-base py-1.5 px-2 rounded border border-slate-600 truncate">
+        </select>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="user-badge" class="text-xs font-bold px-2 py-1 rounded bg-slate-700 uppercase"></span>
+        <button id="logout-btn" class="text-xs bg-red-700 hover:bg-red-800 px-3 py-2 rounded font-bold">
+          Keluar
+        </button>
+      </div>
+    </header>
+
+    <!-- Daftar Pesan -->
+    <main id="messages-box" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-100 chat-scroll">
+      <div class="text-center text-slate-500 text-sm py-4">Memuat percakapan...</div>
+    </main>
+
+    <!-- Input Pesan Satu Jempol -->
+    <footer class="bg-white border-t-2 border-slate-300 p-2.5 flex items-end gap-2">
+      <textarea id="msg-input" rows="1" placeholder="Ketik laporan atau pesan..."
+        class="flex-1 border-2 border-slate-400 rounded-xl px-3.5 py-3 text-base focus:outline-none focus:border-blue-700 resize-none max-h-28"></textarea>
+      <button id="send-btn"
+        class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-5 py-3.5 rounded-xl text-base shrink-0 active:scale-95 transition">
+        KIRIM
+      </button>
+    </footer>
+  </div>
+  <script>
+    // ==========================================
+    // KONFIGURASI SUPABASE (GANTI BAGIAN INI)
+    // ==========================================
+    const SUPABASE_URL = 'https://supabase.co';
+    const SUPABASE_ANON_KEY = 'KUNCI-ANON-ANDA';
+    const DOMAIN_INTERNAL = '@tambang.local'; // Akhiran otomatis untuk login username
+
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentUser = null;
+    let currentProfile = null;
+    let currentChannelId = null;
+    let profilesCache = {};
+    let messageSubscription = null;
+
+    // Elemen DOM
+    const loginScreen = document.getElementById('login-screen');
+    const chatScreen = document.getElementById('chat-screen');
+    const loginForm = document.getElementById('login-form');
+    const loginError = document.getElementById('login-error');
+    const channelSelect = document.getElementById('channel-select');
+    const messagesBox = document.getElementById('messages-box');
+    const msgInput = document.getElementById('msg-input');
+    const sendBtn = document.getElementById('send-btn');
+
+    // Cek sesi saat halaman dibuka
+    async function init() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) {
+        currentUser = session.user;
+        await loadUserData();
+      }
+    }
+
+    // Proses Login dengan Username
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginError.classList.add('hidden');
+      const username = document.getElementById('login-username').value.trim().toLowerCase();
+      const password = document.getElementById('login-password').value;
+      const emailFormat = username.includes('@') ? username : username + DOMAIN_INTERNAL;
+
+      const { data, error } = await sb.auth.signInWithPassword({ email: emailFormat, password });
+      if (error) {
+        loginError.textContent = 'ID Pekerja atau PIN salah.';
+        loginError.classList.remove('hidden');
+        return;
+      }
+      currentUser = data.user;
+      await loadUserData();
+    });
+
+    // Muat Profil & Kanal
+    async function loadUserData() {
+      const { data: profiles } = await sb.from('profiles').select('*');
+      if (profiles) {
+        profiles.forEach(p => { profilesCache[p.id] = p; });
+        currentProfile = profilesCache[currentUser.id];
+      }
+
+      if (!currentProfile || !currentProfile.is_active) {
+        alert('Akun Anda tidak aktif. Hubungi Admin Shift.');
+        await sb.auth.signOut();
+        return;
+      }
+
+      document.getElementById('user-badge').textContent = currentProfile.role;
+
+      const { data: channels } = await sb.from('channels').select('*').order('created_at');
+      channelSelect.innerHTML = '';
+      channels.forEach(ch => {
+        const opt = document.createElement('option');
+        opt.value = ch.id;
+        opt.textContent = ch.name;
+        channelSelect.appendChild(opt);
+      });
+
+      loginScreen.classList.add('hidden');
+      chatScreen.classList.remove('hidden');
+
+      if (channels.length > 0) {
+        switchChannel(channels[0].id);
+      }
+    }
+
+    // Ganti Kanal Obrolan
+    channelSelect.addEventListener('change', (e) => {
+      switchChannel(e.target.value);
+    });
+    async function switchChannel(channelId) {
+      currentChannelId = channelId;
+      messagesBox.innerHTML = '<div class="text-center text-slate-500 text-sm py-4">Memuat pesan...</div>';
+
+      // Ambil 50 pesan terakhir
+      const { data: messages } = await sb
+        .from('messages')
+        .select('*')
+        .eq('channel_id', channelId)
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      messagesBox.innerHTML = '';
+      if (messages) {
+        messages.reverse().forEach(renderMessage);
+        scrollToBottom();
+      }
+
+      // Langganan Realtime untuk kanal ini
+      if (messageSubscription) sb.removeChannel(messageSubscription);
+      messageSubscription = sb
+        .channel('room-' + channelId)
+        .on('postgres_changes', {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'messages',
+          filter: `channel_id=eq.${channelId}`
+        }, payload => {
+          renderMessage(payload.new);
+          scrollToBottom();
+        })
+        .subscribe((status) => {
+          const dot = document.getElementById('conn-dot');
+          dot.className = status === 'SUBSCRIBED'
+            ? 'w-3 h-3 rounded-full bg-emerald-400 shrink-0'
+            : 'w-3 h-3 rounded-full bg-amber-400 shrink-0';
+        });
+    }
+
+    // Tampilkan Gelembung Pesan Kontras Tinggi
+    function renderMessage(msg) {
+      const isMe = msg.user_id === currentUser.id;
+      const sender = profilesCache[msg.user_id] || { full_name: 'Anggota', role: 'pekerja' };
+      const timeStr = new Date(msg.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+      const roleColors = {
+        manager: 'bg-red-700 text-white',
+        pengawas: 'bg-blue-800 text-white',
+        admin: 'bg-emerald-700 text-white',
+        pekerja: 'bg-slate-300 text-slate-800'
+      };
+
+      const wrapper = document.createElement('div');
+      wrapper.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'}`;
+
+      const badgeHtml = sender.role !== 'pekerja'
+        ? `<span class="text-[11px] font-bold px-1.5 py-0.5 rounded uppercase ${roleColors[sender.role]}">${sender.role}</span>`
+        : '';
+
+      wrapper.innerHTML = `
+        <div class="max-w-[85%] rounded-2xl px-4 py-2.5 shadow-sm border ${
+          isMe ? 'bg-blue-50 border-blue-300 text-slate-950' : 'bg-white border-slate-300 text-slate-950'
+        }">
+          ${!isMe ? `
+            <div class="flex items-center gap-1.5 mb-1">
+              <span class="font-extrabold text-sm text-slate-900">${escapeHtml(sender.full_name)}</span>
+              ${badgeHtml}
+            </div>
+          ` : ''}
+          <p class="text-base leading-snug whitespace-pre-wrap break-words">${escapeHtml(msg.content || '')}</p>
+          <div class="text-[11px] text-slate-500 text-right mt-1 font-medium">${timeStr}</div>
+        </div>
+      `;
+      messagesBox.appendChild(wrapper);
+    }
+
+    // Kirim Pesan Teks
+    async function sendMessage() {
+      const text = msgInput.value.trim();
+      if (!text || !currentChannelId) return;
+
+      msgInput.value = '';
+      msgInput.focus();
+
+      const { error } = await sb.from('messages').insert({
+        channel_id: currentChannelId,
+        user_id: currentUser.id,
+        content: text
+      });
+
+      if (error) {
+        alert('Gagal mengirim pesan. Periksa sinyal internet.');
+        msgInput.value = text;
+      }
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    msgInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      await sb.auth.signOut();
+      location.reload();
+    });
+
+    function scrollToBottom() {
+      messagesBox.scrollTop = messagesBox.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    init();
+  </script>
+</body>
+</html>
